@@ -1,0 +1,8 @@
+{
+  "uuid": "apple-battery-indicator@local",
+  "name": "Apple Device Battery Indicators",
+  "description": "Shows a top bar battery level indicator for each connected Apple HID device (Magic Keyboard, Magic Mouse, Magic Trackpad, etc.).",
+  "shell-version": ["50"],
+  "version": 1,
+  "url": "https://gjs.guide/guides/gjs/intro.html"
+}

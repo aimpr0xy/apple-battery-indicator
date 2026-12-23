@@ -1,0 +1,24 @@
+.apple-battery-box {
+    spacing: 4px;
+}
+
+.apple-battery-label {
+    font-feature-settings: "tnum";
+}
+
+.apple-battery-low {
+    color: #ff6b6b;
+}
+
+.apple-battery-charging {
+    color: #7ee787;
+}
+
+.apple-battery-menu-header {
+    font-weight: bold;
+}
+
+.apple-battery-menu-detail {
+    font-size: 0.9em;
+    color: rgba(255, 255, 255, 0.7);
+}
