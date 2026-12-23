@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "env": {
+    "es2024": true
+  },
+  "globals": {
+    "TextDecoder": "readonly",
+    "TextEncoder": "readonly",
+    "console": "readonly",
+    "log": "readonly",
+    "logError": "readonly",
+    "print": "readonly",
+    "printerr": "readonly"
+  },
+  "plugins": ["unicorn"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "warn",
+    "pedantic": "warn"
+  },
+  "rules": {
+    "eqeqeq": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "no-undef": "error",
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "no-shadow": "warn",
+    "no-console": ["warn", { "allow": ["warn", "error"] }],
+    "no-eval": "error",
+    "no-return-assign": "error",
+    "no-implicit-coercion": "warn",
+    "curly": ["error", "multi-or-nest", "consistent"],
+    "require-unicode-regexp": "error",
+    "max-lines-per-function": ["error", { "max": 50, "skipBlankLines": true, "skipComments": true }],
+    "max-classes-per-file": ["error", 2],
+    "no-underscore-dangle": "off",
+    "no-inline-comments": "off",
+    "no-negated-condition": "off",
+    "unicorn/no-null": "off",
+    "unicorn/prefer-string-raw": "off",
+    "unicorn/prefer-global-this": "off",
+    "unicorn/prefer-top-level-await": "off"
+  }
+}

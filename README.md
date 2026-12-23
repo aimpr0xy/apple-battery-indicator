@@ -9,6 +9,7 @@ Built with GJS following the [GJS Guide](https://gjs.guide/guides/gjs/intro.html
 - `metadata.json` — Extension metadata targeting GNOME Shell `50` (`uuid: apple-battery-indicator@local`).
 - `extension.js` — ESM extension using GNOME Shell 50 APIs (`orientation: Clutter.Orientation.HORIZONTAL`, `PanelMenu.Button`, and `PopupMenu`).
 - `stylesheet.css` — Minimal panel spacing, low-battery (`<= 15%`) highlight, charging icon tint, and menu detail styling.
+- `.oxlintrc.json` — `oxlint` configuration tailored for GJS / GNOME Shell 50 ESM code.
 
 ## How it works
 
@@ -41,3 +42,13 @@ To check status or logs:
 gnome-extensions info apple-battery-indicator@local
 journalctl --user -b /usr/bin/gnome-shell | grep -i apple-battery
 ```
+
+## Linting
+
+Run `oxlint` against the extension:
+
+```bash
+oxlint
+```
+
+Rules are configured in `.oxlintrc.json` (categories: `correctness` and `suspicious` as errors, `perf` and `pedantic` as warnings, plus `unicorn` plugin, `eqeqeq`, `no-var`, `prefer-const`, `no-undef`, `no-unused-vars`, `no-shadow`, `no-console` allowing `warn`/`error`, `require-unicode-regexp`, `max-lines-per-function: 50`, and `max-classes-per-file: 2`, with GJS globals declared and `no-underscore-dangle` disabled for GObject conventions).

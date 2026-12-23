@@ -18,7 +18,7 @@ const POLL_INTERVAL_SECONDS = 10;
 const LOW_BATTERY_THRESHOLD = 15;
 
 // Matches e.g. .../0005:004C:0269.0003/power_supply/...
-const HID_PATH_RE = /\/([0-9A-Fa-f]{4}):([0-9A-Fa-f]{4}):([0-9A-Fa-f]{4})\.[0-9A-Fa-f]+\/power_supply\//;
+const HID_PATH_RE = /\/([0-9A-Fa-f]{4}):([0-9A-Fa-f]{4}):([0-9A-Fa-f]{4})\.[0-9A-Fa-f]+\/power_supply\//u;
 
 const BUS_NAMES = {
     '0003': 'USB',
@@ -65,6 +65,47 @@ function getBatteryIconName(capacity, status) {
     return `battery-level-${level}-symbolic`;
 }
 
+function parseCapacity(rawCapacity) {
+    if (!rawCapacity)
+        return null;
+    const parsed = Math.trunc(Number(rawCapacity));
+    if (!Number.isFinite(parsed))
+        return null;
+    return Math.max(0, Math.min(100, parsed));
+}
+
+function readAppleDevice(name, target) {
+    const match = target.match(HID_PATH_RE);
+    if (!match)
+        return null;
+
+    const [, bus, vendor, product] = match;
+    if (vendor.toUpperCase() !== APPLE_VENDOR_ID)
+        return null;
+
+    const dirPath = GLib.build_filenamev([POWER_SUPPLY_DIR, name]);
+    if (readSysfsText(dirPath, 'type') !== 'Battery')
+        return null;
+    if (readSysfsText(dirPath, 'scope') === 'System')
+        return null;
+    if (readSysfsText(dirPath, 'present') === '0')
+        return null;
+
+    const capacity = parseCapacity(readSysfsText(dirPath, 'capacity'));
+    if (capacity === null)
+        return null;
+
+    const busUpper = bus.toUpperCase();
+    return {
+        id: name,
+        modelName: readSysfsText(dirPath, 'model_name') || name,
+        capacity,
+        status: readSysfsText(dirPath, 'status') || 'Unknown',
+        connection: BUS_NAMES[busUpper] ?? `HID (${busUpper})`,
+        usbId: `${APPLE_VENDOR_ID}:${product.toUpperCase()}`,
+    };
+}
+
 function discoverAppleDevices() {
     const dir = Gio.File.new_for_path(POWER_SUPPLY_DIR);
     let enumerator;
@@ -83,43 +124,9 @@ function discoverAppleDevices() {
     try {
         let info;
         while ((info = enumerator.next_file(null)) !== null) {
-            const name = info.get_name();
-            const target = info.get_symlink_target() ?? '';
-            const match = target.match(HID_PATH_RE);
-            if (!match)
-                continue;
-
-            const [, bus, vendor, product] = match;
-            if (vendor.toUpperCase() !== APPLE_VENDOR_ID)
-                continue;
-
-            const dirPath = GLib.build_filenamev([POWER_SUPPLY_DIR, name]);
-            if (readSysfsText(dirPath, 'type') !== 'Battery')
-                continue;
-            if (readSysfsText(dirPath, 'scope') === 'System')
-                continue;
-            if (readSysfsText(dirPath, 'present') === '0')
-                continue;
-
-            const rawCapacity = readSysfsText(dirPath, 'capacity');
-            const parsedCapacity = Number.parseInt(rawCapacity ?? '', 10);
-            if (Number.isNaN(parsedCapacity))
-                continue;
-
-            const capacity = Math.max(0, Math.min(100, parsedCapacity));
-            const status = readSysfsText(dirPath, 'status') || 'Unknown';
-            const modelName = readSysfsText(dirPath, 'model_name') || name;
-            const busUpper = bus.toUpperCase();
-            const productUpper = product.toUpperCase();
-
-            devices.push({
-                id: name,
-                modelName,
-                capacity,
-                status,
-                connection: BUS_NAMES[busUpper] ?? `HID (${busUpper})`,
-                usbId: `${APPLE_VENDOR_ID}:${productUpper}`,
-            });
+            const device = readAppleDevice(info.get_name(), info.get_symlink_target() ?? '');
+            if (device)
+                devices.push(device);
         }
     } finally {
         enumerator.close(null);
@@ -133,9 +140,14 @@ const DeviceIndicator = GObject.registerClass(
 class DeviceIndicator extends PanelMenu.Button {
     _init(device, onRefresh) {
         super._init(0.5, device.modelName, false);
-        this._deviceId = device.id;
         this._onRefresh = onRefresh;
 
+        this._buildPanelBox();
+        this._buildMenu();
+        this.update(device);
+    }
+
+    _buildPanelBox() {
         const box = new St.BoxLayout({
             orientation: Clutter.Orientation.HORIZONTAL,
             style_class: 'panel-status-menu-box apple-battery-box',
@@ -162,8 +174,9 @@ class DeviceIndicator extends PanelMenu.Button {
         box.add_child(this._label);
         box.add_child(this._chargingIcon);
         this.add_child(box);
+    }
 
-        // Popup menu details
+    _buildMenu() {
         const headerItem = new PopupMenu.PopupBaseMenuItem({reactive: false});
         this._menuTitle = new St.Label({
             style_class: 'apple-battery-menu-header',
@@ -198,8 +211,6 @@ class DeviceIndicator extends PanelMenu.Button {
         const refreshItem = new PopupMenu.PopupMenuItem('Refresh');
         refreshItem.connect('activate', () => this._onRefresh());
         this.menu.addMenuItem(refreshItem);
-
-        this.update(device);
     }
 
     update(device) {
